@@ -86,6 +86,10 @@ O barramento SPI opera a `1 MHz` (`polarity=0`, `phase=0`). Na BitDogLab V7, o s
 | CSN | GP17 | Chip Select Not |
 | CE | GP20 | Chip Enable |
 
+<img src="docs/imagens/nrf_frente.jpeg" width="300">
+
+<img src="docs/imagens/nrf_costas.jpeg" width="300">
+
 ## Protocolo RF e Comunicação Serial
 
 ### Parâmetros do Link RF (nRF24L01)
