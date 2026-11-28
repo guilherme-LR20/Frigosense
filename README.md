@@ -1,11 +1,9 @@
 # Monitoramento Térmico em Topologia Estrela para Câmaras Frigoríficas
 
-Sistema embarcado de monitoramento ambiental distribuído em tempo real voltado à eficiência energética e segurança sanitária de câmaras frias, desenvolvido na disciplina **EA801 – Laboratório de Projetos de Sistemas Embarcados (A2026S2)** na **FEEC – UNICAMP**.
+Sistema embarcado de monitoramento ambiental distribuído em tempo real voltado à eficiência energética e segurança sanitária de câmaras frias, desenvolvido na disciplina **EA801 – Laboratório de Projetos de Sistemas Embarcados** na **FEEC – UNICAMP**.
 
-* **Autor:** Guilherme Lopes Ribeiro (RA: 245743)
-* **Docente:** Prof. Dr. Fabiano Fruett
+* **Autor:** Guilherme Lopes Ribeiro
 * **Instituição:** Faculdade de Engenharia Elétrica e de Computação (FEEC) – UNICAMP
-* **Período:** Novembro/2026
 
 ## Visão Geral
 
