@@ -1,4 +1,4 @@
-# Monitoramento Térmico em Topologia Estrela para Câmaras Frigoríficas
+# Monitoramento Térmico para Câmaras Frigoríficas
 
 Sistema embarcado de monitoramento ambiental distribuído em tempo real voltado à eficiência energética e segurança sanitária de câmaras frias, desenvolvido na disciplina **EA801 – Laboratório de Projetos de Sistemas Embarcados** na **FEEC – UNICAMP**.
 
