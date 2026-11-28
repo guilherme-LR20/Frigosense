@@ -22,7 +22,7 @@ Este projeto implementa uma **Rede de Sensores Sem Fio (RSSF) em topologia estre
                        │  (RF 2,4 GHz / nRF24L01)
                [ NODE3 - Evaporador ]
 ```
-[docs/imagens/Topologia_estrela.jpeg]
+<img src="docs/imagens/Topologia_estrela.jpeg" width="600">
 
 O projeto segue a metodologia **TpM (*Three Phase Methodology*)**, integrando desde a camada física (L1) até a camada de visualização e tomada de decisão (L6):
 
@@ -70,6 +70,10 @@ A PCI do sensor foi projetada no KiCad em **face única (camada `B.Cu`)**, com r
 | Pino 3 | SDA | GP0 | Linha de dados I²C0 |
 | Pino 4 | SCL | GP1 | Linha de clock I²C0 |
 
+<img src="docs/imagens/PCI.jpeg" width="300">
+
+<img src="docs/imagens/PCI_frente.jpeg" width="300">
+
 ### Módulo Rádio nRF24L01 (Barramento SPI0)
 
 O barramento SPI opera a `1 MHz` (`polarity=0`, `phase=0`). Na BitDogLab V7, o sinal `CE` é mapeado no `GP20` (evitando conflito com o `GP14` de versões anteriores).
@@ -115,6 +119,9 @@ Campos: `NODE_ID,Temperatura,Umidade,Retransmissoes,Latencia_ms`. O formato modu
 * **Saúde do Link RF e *Site Survey*:** monitora **PRR (%)**, retransmissões em hardware (`ARC_CNT`) e latência (**RTT em ms**) por nó, com botão de reinício das medições para avaliação de posicionamento físico.
 * **Exportação:** download do histórico completo em formato `.csv`.
 
+<img src="docs/imagens/Curvas.png" width="600">
+<img src="docs/imagens/Saude_link.png" width="600">
+
 ## Como Executar
 
 ### 1. Gravação do Firmware (MicroPython via Thonny)
@@ -136,8 +143,17 @@ Na barra lateral do navegador, informe a porta serial correspondente à BitDogLa
 ## Validação Experimental e Desafios
 
 * **Emulação de Câmara Fria:** utilizando uma bolsa térmica com dois blocos de gelo reutilizável rígido (*gelox*) e sensores em diferentes alturas, o sistema validou a calibração relativa inicial, registrou estratificação vertical de $\Delta T \approx 4\,^\circ\text{C}$ (nó inferior a ~16,6 °C e superior a ~20,6 °C) e capturou o transiente de abertura intencional da bolsa (pico térmico e salto de umidade acima de 75% por microcondensação no encapsulamento frio do BME280).
+
+<img src="docs/imagens/Teste_termico.jpeg" width="300">
+
+<img src="docs/imagens/temp_teste_term.jpeg" width="600">
+
+<img src="docs/imagens/umid_teste_term.jpeg" width="600">
+  
 * **Otimização de Latência e Rádio:** a leitura do registrador `OBSERVE_TX` permitiu diagnosticar que o modo `250 kbps` elevava as retransmissões médias para 13,2 (RTT > 50 ms com picos de 155 ms). A migração para `1 Mbps`, atraso de `500 µs`, canal `124` e cache da leitura do BME280 em segundo plano reduziu drasticamente a latência e estabilizou a entrega em 100% de PRR.
 * **Módulo PA+LNA:** testes comparativos mostraram maior sensibilidade à queda de tensão nos picos de corrente (115–150 mA), saturação em curta distância e compatibilidade de conectores SMA/RP-SMA, justificando a permanência do módulo convencional integrado à BitDogLab V7.
+
+  
 
 
 ## Referências
