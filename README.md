@@ -1,4 +1,4 @@
-# EA801_K
+# EA801
 # Simulador de Sensor de Temperatura para Câmara Fria
 
 **Projeto desenvolvido para a disciplina EA801 - Laboratório de Projetos de Sistemas Embarcados**  
