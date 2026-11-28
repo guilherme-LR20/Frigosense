@@ -22,6 +22,7 @@ Este projeto implementa uma **Rede de Sensores Sem Fio (RSSF) em topologia estre
                        │  (RF 2,4 GHz / nRF24L01)
                [ NODE3 - Evaporador ]
 ```
+[docs/imagens/Topologia_estrela.jpeg]
 
 O projeto segue a metodologia **TpM (*Three Phase Methodology*)**, integrando desde a camada física (L1) até a camada de visualização e tomada de decisão (L6):
 
@@ -138,12 +139,6 @@ Na barra lateral do navegador, informe a porta serial correspondente à BitDogLa
 * **Otimização de Latência e Rádio:** a leitura do registrador `OBSERVE_TX` permitiu diagnosticar que o modo `250 kbps` elevava as retransmissões médias para 13,2 (RTT > 50 ms com picos de 155 ms). A migração para `1 Mbps`, atraso de `500 µs`, canal `124` e cache da leitura do BME280 em segundo plano reduziu drasticamente a latência e estabilizou a entrega em 100% de PRR.
 * **Módulo PA+LNA:** testes comparativos mostraram maior sensibilidade à queda de tensão nos picos de corrente (115–150 mA), saturação em curta distância e compatibilidade de conectores SMA/RP-SMA, justificando a permanência do módulo convencional integrado à BitDogLab V7.
 
-&lt;!-- Substitua pelos arquivos reais dentro de docs/imagens/ ao subir no GitHub --&gt;
-&lt;!--
-
-
-
---&gt;
 
 ## Referências
 
