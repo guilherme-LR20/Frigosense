@@ -1,83 +1,156 @@
-# EA801
-# Simulador de Sensor de Temperatura para Câmara Fria
+# Monitoramento Térmico em Topologia Estrela para Câmaras Frigoríficas
 
-**Projeto desenvolvido para a disciplina EA801 - Laboratório de Projetos de Sistemas Embarcados**  
-**Instituição:** Faculdade de Engenharia Elétrica e de Computação (FEEC) - UNICAMP    
-**Autor:** Guilherme Lopes Ribeiro   
-**Data:** Setembro/2026  
+Sistema embarcado de monitoramento ambiental distribuído em tempo real voltado à eficiência energética e segurança sanitária de câmaras frias, desenvolvido na disciplina **EA801 – Laboratório de Projetos de Sistemas Embarcados (A2026S2)** na **FEEC – UNICAMP**.
 
----
+* **Autor:** Guilherme Lopes Ribeiro (RA: 245743)
+* **Docente:** Prof. Dr. Fabiano Fruett
+* **Instituição:** Faculdade de Engenharia Elétrica e de Computação (FEEC) – UNICAMP
+* **Período:** Novembro/2026
 
-##  Introdução
-A eficiência energética é um tema cada vez mais central na indústria frigorífica, principalmente no que diz respeito às câmaras frias, pois estas são responsáveis por, aproximadamente, 70% dos gastos com energia elétrica em uma planta industrial. 
+## Visão Geral
 
-Dessa forma, sabe-se que quando a porta de uma câmara fica aberta para além do tempo necessário para carga ou descarga, o ar frio escapa por baixo, e o ar quente e húmido entra por cima. Tal cenário obriga o compressor a trabalhar na capacidade máxima e gera gelo no evaporador, destruindo a eficiência do sistema.
+Câmaras frigoríficas representam aproximadamente 70% do consumo de energia elétrica em plantas frigoríficas. Aberturas prolongadas de porta, obstruções na circulação de ar e desvios de temperatura ou umidade provocam formação de gelo no evaporador, quebra de peso por desidratação das carcaças, risco de condensação e sanções sanitárias.
 
-##  Objetivo do Projeto
-Portanto, torna-se interessante, do ponto de vista econômico, a implementação de um sistema embarcado capaz de reduzir o custo de funcionamento de câmaras frigoríficas ao fechar a malha do sistema de controlo de temperatura. O projeto visa a eficiência energética do sistema e, além disso, impedir a proliferação bacteriana e possíveis embargos de produção e multas por parte dos agentes sanitários.
+Este projeto implementa uma **Rede de Sensores Sem Fio (RSSF) em topologia estrela** baseada em placas **BitDogLab V7 (Raspberry Pi Pico / RP2040)**, sensores **BME280** montados em Placa de Circuito Impresso (PCI) dedicada e transceptores **nRF24L01** em 2,4 GHz. Um nó central (**Base**) coleta as leituras via *polling* Mestre-Escravo, mede a saúde do enlace RF em camada física e envia os dados via USB Serial para um **dashboard supervisório em Python (Streamlit + Plotly)**.
 
----
+## Arquitetura do Sistema
 
-##  Metodologia de Projeto (TpM)
-Para a realização deste projeto, foi utilizada a **TpM (Three Phase Methodology)**, que propõe a divisão do projeto em três fases fundamentais:
+```text
+                [ NODE1 - Porta ]
+                       │  (RF 2,4 GHz / nRF24L01)
+                       ▼
+[ NODE2 - Centro ] ──► [ BASE (MASTR) ] ──► USB Serial (115200 bps) ──► [ Dashboard Streamlit ]
+                       ▲
+                       │  (RF 2,4 GHz / nRF24L01)
+               [ NODE3 - Evaporador ]
+```
 
-### 📌 Fase 1: Considerando o Negócio (Considering the Business)
-* **Negócio:** Indústria frigorífica, mais especificamente a eficiência energética da câmara fria.
-* **Regras do Negócio:** A indústria da carne brasileira apresenta uma margem de lucro muito pequena (entre 1% e 5%). Fatores que contribuem para a oscilação desta margem incluem o preço da arroba do boi, custos dos grãos para nutrição animal e o preço do dólar (considerando que o mercado externo, nomeadamente o asiático, é o destino principal).
-* **Visão do Especialista:** Após o abate e corte, a carne é armazenada na câmara fria, que precisa de operar entre **0 °C e 4 °C** para carne vermelha, e próximo de 0 °C para aves e miudezas. A quebra destes limites resulta em embargo de produção, proliferação bacteriana e multas.
-* **Parâmetros:** Medição constante de temperatura e humidade. Como as temperaturas rondam os 0 °C, é comum haver condensação de água, o que dificulta a leitura. Nesta validação inicial, o foco é a simulação da malha de temperatura.
+O projeto segue a metodologia **TpM (*Three Phase Methodology*)**, integrando desde a camada física (L1) até a camada de visualização e tomada de decisão (L6):
 
----
+* **L1 (Sensores):** Módulos GY-BME280 soldados em PCI de face única (KiCad) com conector polarizado de 4 vias e leitura via I²C0 (100 kHz).
+* **L2 (Conectividade):** Enlace *half-duplex* em 2,4 GHz com módulos nRF24L01 sob protocolo Mestre-Escravo por *polling* e *Enhanced ShockBurst* (Auto-ACK + Auto-Retransmit).
+* **L3 (Borda / Gateway):** BitDogLab Base (`MASTR`) realizando varredura sequencial com até 3 tentativas por nó, medição de latência (RTT) e leitura do contador de retransmissões (`OBSERVE_TX`).
+* **L4 (Armazenamento):** Históricos em memória (Pandas), persistência de calibração relativa (`calibracao.json`) e exportação sob demanda em CSV.
+* **L5 (Abstração):** Calibração relativa pela média dos nós ativos, cálculo de gradiente térmico ($\Delta T$), identificação de ponto quente, ponto de orvalho (Magnus-Tetens), taxa de conformidade (%) e PRR (%).
+* **L6 (Interface):** Dashboard interativo em tema escuro com perfis operacionais fixos, alertas em tempo real e aba dedicada de saúde do link RF.
 
-###  Fase 2: Levantamento de Requisitos
-Nesta fase, traduziram-se os requisitos do negócio para requisitos técnicos, utilizando a abordagem *Top-Down* (das camadas superiores para as inferiores):
+## Estrutura do Repositório
 
-| Camada | Descrição do Requisito |
-| :--- | :--- |
-| **L6 - Interface** | Exibição em tempo real da temperatura atual em °C e do estado do sistema para o operador local ("Normal", "Atenção" e "Alarme!"). |
-| **L5 - Algoritmo** | Regras de conversão do sinal analógico e definição de faixas: <br>• **Normal:** 0 °C a 4 °C <br>• **Atenção:** -2 °C a 0 °C ou 4 °C a 6 °C <br>• **Alarme!:** < -2 °C ou > 6 °C. |
-| **L4 - Memória** | Necessidade de um *buffer* temporário na memória RAM (1024 bytes) para manipular a imagem antes do envio para o ecrã. |
-| **L3 - Borda** | Processamento local através do microcontrolador RP2040 para garantir uma resposta em tempo real. |
-| **L2 - Conectividade**| Protocolo de comunicação interna I2C com frequência de 100 kHz e porta USB serial para depuração. |
-| **L1 - Sensores** | Uso de um Joystick ADC como simulador analógico de temperatura, LED RGB para sinalização luminosa de estado e Buzzer para aviso sonoro de emergência. |
+```text
+monitoramento-camara-fria/
+├── dashboard/
+│   ├── dashboard.py          # Interface supervisória em Streamlit + Plotly
+│   └── requirements.txt      # Dependências Python do computador hospedeiro
+├── firmware/
+│   ├── base/
+│   │   ├── main.py           # Firmware do nó Base (Mestre / Polling + Serial)
+│   │   └── nrf24l01.py       # Driver nRF24L01 com leitura de OBSERVE_TX
+│   └── node/
+│       ├── main.py           # Firmware dos nós sensores (Escravos + BME280)
+│       ├── nrf24l01.py       # Driver nRF24L01
+│       └── bme280.py         # Driver MicroPython para BME280
+├── hardware/
+│   └── kicad/                # Esquemático e layout da PCI do BME280
+├── docs/
+│   ├── relatorio.pdf         # Relatório técnico completo da disciplina
+│   └── imagens/              # Fotos da PCI, montagem e prints do dashboard
+├── .gitignore
+└── README.md
+```
 
----
+## Hardware e Pinagem (BitDogLab V7)
 
-###  Fase 3: A Implementação
-A implementação da tecnologia necessária para atender ao cliente foi realizada com base no modelo *Bottom-Up* (da base física para a interface):
+### Sensor BME280 (PCI dedicada – Barramento I²C0)
 
-#### **L1 - Sensores e Atuadores**
-* **Joystick ADC:** Pino `GP26 (ADC0)`, utilizado para simular a temperatura.
-* **LED RGB:** Pinos `GP11` (Verde), `GP12` (Azul) e `GP13` (Vermelho).
-* **Buzzer:** Pino `GP21`, utilizado para emitir som no estado de "Alarme!".
+A PCI do sensor foi projetada no KiCad em **face única (camada `B.Cu`)**, com roteamento sem cruzamento de trilhas, plano de terra contínuo e conector polarizado de 4 vias.
 
-#### **L2 - Conectividade**
-Utilização do protocolo **I2C**:
-* **SDA (Dados):** Pino `GP2`.
-* **SCL (Clock):** Pino `GP3`.
-* O RP2040 atua como *Master* e o ecrã OLED como *Slave* (Endereço `0x3C`). Velocidade configurada a 100 kHz, suportada por resistências de *pull-up* internas.
+| Pino do Conector | Sinal | Pino na BitDogLab / Pico | Função |
+| :--- | :--- | :--- | :--- |
+| Pino 1 | VDD | 3V3 (Pino 36) | Alimentação 3,3 V |
+| Pino 2 | GND | GND | Referência de terra |
+| Pino 3 | SDA | GP0 | Linha de dados I²C0 |
+| Pino 4 | SCL | GP1 | Linha de clock I²C0 |
 
-#### **L3 - Processamento na Borda (Edge Computing)**
-Desenvolvido em **Linguagem C** com o Pico SDK. O código está dividido da seguinte forma:
+### Módulo Rádio nRF24L01 (Barramento SPI0)
 
-<details>
-<summary><b>1. Configurações Iniciais e Bibliotecas</b></summary>
+O barramento SPI opera a `1 MHz` (`polarity=0`, `phase=0`). Na BitDogLab V7, o sinal `CE` é mapeado no `GP20` (evitando conflito com o `GP14` de versões anteriores).
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
-#include "pico/stdlib.h"
-#include "hardware/adc.h"
-#include "hardware/i2c.h"
-#include "ssd1306.h"
+| Sinal | Pino na BitDogLab / Pico | Descrição |
+| :--- | :--- | :--- |
+| SCK | GP18 | Clock Serial SPI0 |
+| MOSI | GP19 | Master Out Slave In |
+| MISO | GP16 | Master In Slave Out |
+| CSN | GP17 | Chip Select Not |
+| CE | GP20 | Chip Enable |
 
-#define I2C_PORT i2c1
-#define I2C_SDA 2
-#define I2C_SCL 3
-#define LED_G 11
-#define LED_B 12
-#define LED_R 13
-#define BUZZER 21
-#define JOYSTICK_Y_PIN 26
-#define TEMP_MIN -3.0f
-#define TEMP_MAX 9.0f
+## Protocolo RF e Comunicação Serial
+
+### Parâmetros do Link RF (nRF24L01)
+
+| Parâmetro | Configuração | Justificativa |
+| :--- | :--- | :--- |
+| Canal RF | `124` (2524 MHz) | Fora da faixa principal de Wi-Fi/Bluetooth |
+| Taxa de Dados (`RF_SETUP`) | `1 Mbps`, `0 dBm` (`0x06`) | Menor tempo no ar e maior estabilidade em módulos compatíveis |
+| Retransmissão (`SETUP_RETR`) | 15 tentativas, `500 µs` (`0x1F`) | Recuperação rápida de pacotes sem elevar a latência |
+| Endereçamento | Pipe 1 (5 bytes): `NODE1`, `NODE2`, `NODE3`, `MASTR` | Pipe 0 reservado para Auto-ACK; Pipes 0 e 1 suportam 5 bytes |
+| Payload | 12 bytes fixos (`<Bff` Little-Endian) | Identifica ID do nó, temperatura e umidade em formato compacto |
+| Controle de Duplicidade | `b'LEIA'` + byte `seq` (0–255) | Altera o CRC a cada consulta, evitando descarte pelo filtro `PID+CRC` |
+| Aquisição nos Nós | Leitura do BME280 em segundo plano (500 ms) | Elimina atraso bloqueante de 16,2 ms durante a resposta RF |
+
+### Formato Serial (Base → PC)
+
+A Base transmite uma linha CSV por nó a `115200 bps`:
+
+```text
+NODE1,21.40,69.10,1,12
+NODE2,ERR,ERR,45,0
+```
+
+Campos: `NODE_ID,Temperatura,Umidade,Retransmissoes,Latencia_ms`. O formato modular garante que a falha ou ausência de um nó não interrompa o monitoramento dos demais e alimente corretamente as estatísticas de enlace.
+
+## Funcionalidades do Dashboard
+
+* **Perfis Operacionais Fixos:** seleção na barra lateral (*Demonstração em Sala: 20–27 °C*, *Resfriados: 0–4 °C* e *Congelados: -18 a -12 °C*) com linhas de limite nos gráficos e banners de alerta operacional.
+* **KPIs de Câmara Frigorífica:** Temperatura Média, Gradiente Térmico ($\Delta T$) com destaque do Ponto Quente, Umidade Média ($\Delta U$), Ponto de Orvalho (equação de Magnus-Tetens) e Taxa de Conformidade (%).
+* **Calibração Relativa em Software:** alinha os sensores pela média das leituras brutas quando posicionados lado a lado e salva os *offsets* em `calibracao.json` sem necessidade de regravar as placas.
+* **Saúde do Link RF e *Site Survey*:** monitora **PRR (%)**, retransmissões em hardware (`ARC_CNT`) e latência (**RTT em ms**) por nó, com botão de reinício das medições para avaliação de posicionamento físico.
+* **Exportação:** download do histórico completo em formato `.csv`.
+
+## Como Executar
+
+### 1. Gravação do Firmware (MicroPython via Thonny)
+
+1. Nos **nós sensores**, copie os arquivos de `firmware/node/` (`bme280.py`, `nrf24l01.py` e `main.py`) para cada BitDogLab e ajuste `ID_NO` (`1`, `2` ou `3`) em `main.py`.
+2. Na **Base**, copie os arquivos de `firmware/base/` (`nrf24l01.py` e `main.py`) para a BitDogLab conectada ao computador.
+3. Feche o Thonny após gravar para liberar a porta serial (`COM`).
+
+### 2. Execução do Dashboard no Computador
+
+```bash
+cd dashboard
+pip install -r requirements.txt
+streamlit run dashboard.py
+```
+
+Na barra lateral do navegador, informe a porta serial correspondente à BitDogLab Base (ex.: `COM7`) e escolha o perfil operacional desejado.
+
+## Validação Experimental e Desafios
+
+* **Emulação de Câmara Fria:** utilizando uma bolsa térmica com dois blocos de gelo reutilizável rígido (*gelox*) e sensores em diferentes alturas, o sistema validou a calibração relativa inicial, registrou estratificação vertical de $\Delta T \approx 4\,^\circ\text{C}$ (nó inferior a ~16,6 °C e superior a ~20,6 °C) e capturou o transiente de abertura intencional da bolsa (pico térmico e salto de umidade acima de 75% por microcondensação no encapsulamento frio do BME280).
+* **Otimização de Latência e Rádio:** a leitura do registrador `OBSERVE_TX` permitiu diagnosticar que o modo `250 kbps` elevava as retransmissões médias para 13,2 (RTT > 50 ms com picos de 155 ms). A migração para `1 Mbps`, atraso de `500 µs`, canal `124` e cache da leitura do BME280 em segundo plano reduziu drasticamente a latência e estabilizou a entrega em 100% de PRR.
+* **Módulo PA+LNA:** testes comparativos mostraram maior sensibilidade à queda de tensão nos picos de corrente (115–150 mA), saturação em curta distância e compatibilidade de conectores SMA/RP-SMA, justificando a permanência do módulo convencional integrado à BitDogLab V7.
+
+&lt;!-- Substitua pelos arquivos reais dentro de docs/imagens/ ao subir no GitHub --&gt;
+&lt;!--
+
+
+
+--&gt;
+
+## Referências
+
+1. ARAUJO JÚNIOR, José Hélio de. *Desenvolvimento e validação de um sistema IoT para monitoramento de câmaras-frias*. Trabalho de Conclusão de Curso (Engenharia Elétrica) – UFCG, Campina Grande, 2025.
+2. BOSCH SENSORTEC. *BME280 Combined humidity and pressure sensor – Datasheet*.
+3. NORDIC SEMICONDUCTOR. *nRF24L01+ Single Chip 2.4GHz Transceiver – Product Specification*.
+4. UNICAMP / FEEC. *Documentação da Plataforma BitDogLab (RP2040)*.
+
